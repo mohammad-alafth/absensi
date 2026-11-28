@@ -101,7 +101,20 @@
                 </div>
                 @elseif($type === 'leave')
                 @php
-                    $leaveTypes = ['Tahunan', 'Besar', 'Sakit', 'Melahirkan', 'Menikah', 'DLL'];
+                    $leaveTypes = [
+                        'Tahunan',
+                        'Besar',
+                        'Sakit',
+                        'Cuti Nikah',
+                        'Menikah',
+                        'Cuti Melahirkan',
+                        'Melahirkan',
+                        'Cuti Pernikahan Anak',
+                        'Khitanan / Baptis',
+                        'Istri Sah Melahirkan / Keguguran',
+                        'Kematian Anggota Keluarga',
+                        'DLL'
+                    ];
 
                     if ($submission->leave_type && !in_array($submission->leave_type, $leaveTypes, true)) {
                         $leaveTypes[] = $submission->leave_type;

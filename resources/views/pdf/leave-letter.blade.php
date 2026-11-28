@@ -258,7 +258,7 @@
 
     $isCutiTahunan = (strtolower($currentType) === 'tahunan' || strtolower($currentType) === 'cuti tahunan');
     $isCutiBesar = (strtolower($currentType) === 'besar' || strtolower($currentType) === 'cuti besar');
-    $isCutiHamil = (strtolower($currentType) === 'melahirkan' || strtolower($currentType) === 'cuti hamil');
+    $isCutiHamil = (str_contains(strtolower($currentType), 'melahirkan') || str_contains(strtolower($currentType), 'hamil'));
 
     // Pilihan Sakit, Menikah, DLL diarahkan ke opsi nomor 4 (Izin) sesuai file asli
     $isIzin = (!$isCutiTahunan && !$isCutiBesar && !$isCutiHamil);

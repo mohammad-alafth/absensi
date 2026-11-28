@@ -12,6 +12,118 @@ class Leave extends Model
 
     protected $table = 'leaves';
 
+    public const NON_QUOTA_TYPES = [
+        'Cuti Nikah',
+        'Menikah',
+        'Cuti Melahirkan',
+        'Melahirkan',
+        'Cuti Pernikahan Anak',
+        'Pernikahan Anak',
+        'Khitanan / Baptis',
+        'Khitanan/Baptis',
+        'Khitanan/bhaptis',
+        'Istri Sah Melahirkan / Keguguran',
+        'Istri Melahirkan / Keguguran',
+        'Kematian Anggota Keluarga',
+    ];
+
+    /**
+     * Cek apakah jenis cuti bebas kuota (tidak memotong kuota cuti tahunan).
+     */
+    public static function isQuotaExempt(?string $type): bool
+    {
+        if (!$type) {
+            return false;
+        }
+
+        $needle = strtolower(str_replace([' ', '/', '-', '_'], '', $type));
+
+        $exemptNormalized = [
+            'cutinikah',
+            'menikah',
+            'cutimelahirkan',
+            'melahirkan',
+            'cutihamil',
+            'cutipernikahananak',
+            'pernikahananak',
+            'khitananbaptis',
+            'khitananbhaptis',
+            'istrisahmelahirkankeguguran',
+            'istrimelahirkankeguguran',
+            'istrisahmelahirkan',
+            'istrimelahirkan',
+            'kematiananggotakeluarga',
+        ];
+
+        foreach ($exemptNormalized as $exempt) {
+            if ($needle === $exempt || str_contains($needle, $exempt)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Cek apakah jenis cuti adalah Cuti Melahirkan / Cuti Hamil.
+     */
+    public static function isMaternityLeave(?string $type): bool
+    {
+        if (!$type) {
+            return false;
+        }
+
+        $needle = strtolower($type);
+        return str_contains($needle, 'melahirkan') || str_contains($needle, 'hamil');
+    }
+
+    /**
+     * Cek apakah jenis cuti memiliki durasi hari tetap (nikah, pernikahan anak, khitan/baptis, istri melahirkan, kematian).
+     */
+    public static function isFixedDurationSpecialLeave(?string $type): bool
+    {
+        return self::fixedDurationDays($type) > 0;
+    }
+
+    /**
+     * Mendapatkan durasi hari resmi untuk cuti khusus tetap.
+     */
+    public static function fixedDurationDays(?string $type): int
+    {
+        if (!$type) {
+            return 0;
+        }
+
+        $needle = strtolower(str_replace([' ', '/', '-', '_'], '', $type));
+
+        // Cuti Pernikahan Anak: 2 hari
+        if (str_contains($needle, 'pernikahananak')) {
+            return 2;
+        }
+
+        // Cuti Nikah / Menikah karyawan: 3 hari
+        if (str_contains($needle, 'nikah') || str_contains($needle, 'menikah')) {
+            return 3;
+        }
+
+        // Khitanan / Baptis: 2 hari
+        if (str_contains($needle, 'khitan') || str_contains($needle, 'baptis') || str_contains($needle, 'bhaptis')) {
+            return 2;
+        }
+
+        // Istri Melahirkan / Keguguran: 2 hari
+        if (str_contains($needle, 'istri')) {
+            return 2;
+        }
+
+        // Kematian Anggota Keluarga: 2 hari
+        if (str_contains($needle, 'kematian')) {
+            return 2;
+        }
+
+        return 0;
+    }
+
     protected $fillable = [
 
         'user_id',

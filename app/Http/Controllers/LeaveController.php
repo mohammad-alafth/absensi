@@ -81,17 +81,20 @@ class LeaveController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Parse Tanggal
+        | Parse Tanggal & Penyesuaian Otomatis (Auto-Set)
         |--------------------------------------------------------------------------
         */
-        $startDate = Carbon::parse(
-            $request->start_date
-        );
+        $startDate = Carbon::parse($request->start_date);
+        $endDate = $request->end_date ? Carbon::parse($request->end_date) : $startDate->copy();
 
-        $endDate = Carbon::parse(
-            $request->end_date
-        );
-
+        // Auto-set tanggal selesai jika memilih cuti berdurasi khusus
+        if (Leave::isFixedDurationSpecialLeave($request->leave_type)) {
+            $fixedDays = Leave::fixedDurationDays($request->leave_type);
+            $endDate = $startDate->copy()->addDays($fixedDays - 1);
+        } elseif (Leave::isMaternityLeave($request->leave_type)) {
+            // Cuti melahirkan: tepat 3 bulan kalender penuh
+            $endDate = $startDate->copy()->addMonthsNoOverflow(3)->subDay();
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -99,7 +102,6 @@ class LeaveController extends Controller
         |--------------------------------------------------------------------------
         */
         if ($endDate->lt($startDate)) {
-
             return back()
                 ->withErrors([
                     'end_date' =>
@@ -107,7 +109,6 @@ class LeaveController extends Controller
                 ])
                 ->withInput();
         }
-
 
         /*
         |--------------------------------------------------------------------------
@@ -117,10 +118,8 @@ class LeaveController extends Controller
         $user = auth()->user();
 
         // Hari cuti efektif mengikuti jadwal kerja (lihat LeaveDayCalculator):
-        // hari tanpa jadwal (akhir pekan office / tanggal tanpa employee_shifts)
-        // tidak mengurangi kuota. Contoh: cuti tgl 1-5 dengan tgl 3 & 4 tanpa
-        // jadwal -> total_days = 3.
-        $totalDays = LeaveDayCalculator::count($user, $startDate, $endDate);
+        // Khusus cuti melahirkan: 3 bulan, tidak include Sabtu-Minggu, & bisa diajukan tanpa jadwal aktif.
+        $totalDays = LeaveDayCalculator::count($user, $startDate, $endDate, $request->leave_type);
 
         if ($totalDays < 1) {
             return back()
@@ -130,18 +129,22 @@ class LeaveController extends Controller
                 ])
                 ->withInput();
         }
-        /*
-|--------------------------------------------------------------------------
-| VALIDASI QUOTA CUTI
-|--------------------------------------------------------------------------
-*/
-        if ($totalDays > $user->remaining_leave) {
 
-            return back()
-                ->withErrors([
-                    'start_date' => 'Sisa cuti tidak mencukupi'
-                ])
-                ->withInput();
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDASI QUOTA CUTI
+        |--------------------------------------------------------------------------
+        | Cuti khusus/bebas kuota (nikah, melahirkan, pernikahan anak, khitan/baptis,
+        | istri melahirkan/keguguran, kematian) tidak memotong kuota tahunan.
+        */
+        if (!Leave::isQuotaExempt($request->leave_type)) {
+            if ($totalDays > $user->remaining_leave) {
+                return back()
+                    ->withErrors([
+                        'start_date' => 'Sisa cuti tidak mencukupi'
+                    ])
+                    ->withInput();
+            }
         }
 
         /*
@@ -164,13 +167,13 @@ class LeaveController extends Controller
         | kali. Baris user dikunci agar pengecekan & insert berurutan, lalu
         | pengajuan identik dalam 30 detik terakhir dianggap duplikat.
         */
-        $leave = DB::transaction(function () use ($request, $totalDays, $flow) {
+        $leave = DB::transaction(function () use ($request, $totalDays, $flow, $startDate, $endDate) {
             // Serialisasi pengajuan milik user yang sama.
             User::whereKey(auth()->id())->lockForUpdate()->first();
 
             $duplicate = Leave::where('user_id', auth()->id())
-                ->where('start_date', $request->start_date)
-                ->where('end_date', $request->end_date)
+                ->where('start_date', $startDate->toDateString())
+                ->where('end_date', $endDate->toDateString())
                 ->where('leave_type', $request->leave_type)
                 ->where('reason', $request->reason)
                 ->where('created_at', '>=', now()->subSeconds(30))
@@ -187,9 +190,9 @@ class LeaveController extends Controller
 
                 'recipient' => $request->recipient,
 
-                'start_date' => $request->start_date,
+                'start_date' => $startDate->toDateString(),
 
-                'end_date' => $request->end_date,
+                'end_date' => $endDate->toDateString(),
 
                 'return_date' => $request->return_date,
 
@@ -360,10 +363,16 @@ class LeaveController extends Controller
         ]);
 
         $startDate = Carbon::parse($request->start_date);
-        $endDate = Carbon::parse($request->end_date);
+        $endDate = $request->end_date ? Carbon::parse($request->end_date) : $startDate->copy();
+
+        if (Leave::isFixedDurationSpecialLeave($request->leave_type)) {
+            $fixedDays = Leave::fixedDurationDays($request->leave_type);
+            $endDate = $startDate->copy()->addDays($fixedDays - 1);
+        } elseif (Leave::isMaternityLeave($request->leave_type)) {
+            $endDate = $startDate->copy()->addMonthsNoOverflow(3)->subDay();
+        }
 
         if ($endDate->lt($startDate)) {
-
             return back()
                 ->withErrors([
                     'end_date' =>
@@ -374,9 +383,8 @@ class LeaveController extends Controller
 
         $user = auth()->user();
 
-        // Hari cuti efektif mengikuti jadwal kerja; hari tanpa jadwal tidak
-        // mengurangi kuota (sama dengan saat pengajuan awal).
-        $totalDays = LeaveDayCalculator::count($user, $startDate, $endDate);
+        // Hari cuti efektif mengikuti jadwal kerja (lihat LeaveDayCalculator)
+        $totalDays = LeaveDayCalculator::count($user, $startDate, $endDate, $request->leave_type);
 
         if ($totalDays < 1) {
             return back()
@@ -387,13 +395,14 @@ class LeaveController extends Controller
                 ->withInput();
         }
 
-        if ($totalDays > $user->remaining_leave) {
-
-            return back()
-                ->withErrors([
-                    'start_date' => 'Sisa cuti tidak mencukupi'
-                ])
-                ->withInput();
+        if (!Leave::isQuotaExempt($request->leave_type)) {
+            if ($totalDays > $user->remaining_leave) {
+                return back()
+                    ->withErrors([
+                        'start_date' => 'Sisa cuti tidak mencukupi'
+                    ])
+                    ->withInput();
+            }
         }
 
         $wasRejected = $leave->status === 'rejected';
@@ -402,9 +411,9 @@ class LeaveController extends Controller
 
             'recipient' => $request->recipient,
 
-            'start_date' => $request->start_date,
+            'start_date' => $startDate->toDateString(),
 
-            'end_date' => $request->end_date,
+            'end_date' => $endDate->toDateString(),
 
             'return_date' => $request->return_date,
 

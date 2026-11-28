@@ -222,7 +222,8 @@ class RoleMenuService
             'route' => 'shift.index',
             'permission' => 'shift.view',
             'icon' => 'calendar_month',
-            'work_types' => ['shift'],
+            'pj_only' => true,
+            'description' => 'Kelola jadwal dan penugasan shift anggota unit.',
         ],
         'group_presence' => [
             'label' => 'Presensi & Riwayat',
@@ -231,6 +232,10 @@ class RoleMenuService
         'group_requests' => [
             'label' => 'Pengajuan',
             'children' => ['leave_create', 'permission_create', 'overtime_create', 'shift_change_create'],
+        ],
+        'group_pj' => [
+            'label' => 'Penanggung Jawab',
+            'children' => ['pj_shift_management'],
         ],
         'group_face' => [
             'label' => 'Wajah',
@@ -250,6 +255,7 @@ class RoleMenuService
             'dashboard',
             'group_presence',
             'group_requests',
+            'group_pj',
             'group_face',
             'group_admin',
         ],
@@ -257,6 +263,7 @@ class RoleMenuService
             'dashboard',
             'group_presence',
             'group_requests',
+            'group_pj',
             'group_face',
             'group_admin',
         ],
@@ -484,6 +491,10 @@ class RoleMenuService
     private function roleAndContextAllowed(array $definition, string $role, ?User $user): bool
     {
         if (($definition['admin_only'] ?? false) === true && $role !== 'admin') {
+            return false;
+        }
+
+        if (($definition['pj_only'] ?? false) === true && !str_starts_with($role, 'pj_')) {
             return false;
         }
 

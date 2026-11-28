@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EmployeeShift;
+use App\Models\Leave;
 use Carbon\Carbon;
 
 /**
@@ -24,15 +25,22 @@ class LeaveDayCalculator
      * @param  \App\Models\User|\stdClass  $user  user dengan properti work_type & id
      * @param  \Carbon\Carbon|string  $startDate
      * @param  \Carbon\Carbon|string  $endDate
+     * @param  string|null  $leaveType  jenis cuti opsional untuk penyesuaian aturan khusus
      * @return int
      */
-    public static function count($user, $startDate, $endDate): int
+    public static function count($user, $startDate, $endDate, ?string $leaveType = null): int
     {
         $start = Carbon::parse($startDate)->startOfDay();
         $end   = Carbon::parse($endDate)->startOfDay();
 
         if ($end->lt($start)) {
             return 0;
+        }
+
+        // Cuti melahirkan: 3 bulan, tidak include Sabtu & Minggu,
+        // dan dapat digunakan walaupun karyawan tidak memiliki jadwal aktif di database.
+        if ($leaveType && Leave::isMaternityLeave($leaveType)) {
+            return self::countMaternityDays($start, $end);
         }
 
         /*
@@ -43,7 +51,7 @@ class LeaveDayCalculator
         | hari libur pegawai tersebut sehingga tidak dihitung sebagai cuti.
         */
         if ($user->work_type === 'shift') {
-            return EmployeeShift::where('user_id', $user->id)
+            $shiftDays = EmployeeShift::where('user_id', $user->id)
                 ->whereBetween('shift_date', [
                     $start->toDateString(),
                     $end->toDateString(),
@@ -52,12 +60,51 @@ class LeaveDayCalculator
                 ->map(fn ($date) => Carbon::parse($date)->toDateString())
                 ->unique()
                 ->count();
+
+            // Jika cuti khusus berdurasi tetap (mis. nikah, duka) dan jadwal shift belum di-generate,
+            // kembalikan jatah hari resminya agar karyawan tidak terblokir.
+            if ($shiftDays < 1 && $leaveType && Leave::isFixedDurationSpecialLeave($leaveType)) {
+                return Leave::fixedDurationDays($leaveType);
+            }
+
+            return $shiftDays;
         }
 
         $days = 0;
 
         for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
             if (self::hasSchedule($user, $date)) {
+                $days++;
+            }
+        }
+
+        if ($days < 1 && $leaveType && Leave::isFixedDurationSpecialLeave($leaveType)) {
+            return Leave::fixedDurationDays($leaveType);
+        }
+
+        return $days;
+    }
+
+    /**
+     * Hitung hari kerja kalender untuk cuti melahirkan (Senin - Jumat, tanpa Sabtu & Minggu).
+     *
+     * @param  \Carbon\Carbon|string  $startDate
+     * @param  \Carbon\Carbon|string  $endDate
+     * @return int
+     */
+    public static function countMaternityDays($startDate, $endDate): int
+    {
+        $start = Carbon::parse($startDate)->startOfDay();
+        $end   = Carbon::parse($endDate)->startOfDay();
+
+        if ($end->lt($start)) {
+            return 0;
+        }
+
+        $days = 0;
+        for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
+            // Senin s/d Jumat (1..5); Sabtu (6) dan Minggu (7) tidak include.
+            if ($date->dayOfWeekIso <= 5) {
                 $days++;
             }
         }

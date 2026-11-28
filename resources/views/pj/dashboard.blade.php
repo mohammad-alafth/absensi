@@ -21,7 +21,12 @@
                         <h1 class="font-app-heading mt-1 truncate text-2xl font-bold leading-8 text-[#0b1c30]">Dashboard Penanggung Jawab</h1>
                         <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[#565e74]"><span class="material-symbols-outlined text-[16px]">domain</span><span>RS MATA PBEC</span><span aria-hidden="true">·</span><span>{{ strtoupper($divisionRole) }}</span></p>
                     </div>
-                    <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eff4ff] px-2.5 py-1 text-[10px] font-bold text-[#0037b0]"><span class="material-symbols-outlined text-[14px]">shield_person</span> PJ Unit</span>
+                    <div class="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
+                        <a href="{{ route('shift.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-[#0037b0] px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-blue-800 transition active:scale-95">
+                            <span class="material-symbols-outlined text-[16px]">calendar_month</span> Management Shift
+                        </a>
+                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eff4ff] px-2.5 py-1 text-[10px] font-bold text-[#0037b0]"><span class="material-symbols-outlined text-[14px]">shield_person</span> PJ Unit</span>
+                    </div>
                 </div>
                 <div class="mt-5 grid grid-cols-2 gap-3 border-t border-[#c4c5d7]/60 pt-4 sm:grid-cols-4">
                     @foreach([

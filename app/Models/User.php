@@ -166,9 +166,13 @@ class User extends Authenticatable
 
     public function getUsedLeaveAttribute()
     {
-        return $this->leaves()
+        $leaves = $this->leaves()
             ->where('status', 'approved')
-            ->sum('total_days');
+            ->get(['id', 'leave_type', 'total_days']);
+
+        return (int) $leaves->filter(function ($leave) {
+            return !\App\Models\Leave::isQuotaExempt($leave->leave_type);
+        })->sum('total_days');
     }
 
     public function getRemainingLeaveAttribute()
