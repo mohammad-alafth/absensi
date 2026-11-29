@@ -54,6 +54,38 @@ class ScheduleService
 
             $day = $base->dayOfWeekIso;
 
+            $now = Carbon::now();
+
+
+            // Check for a custom shift assignment (including weekends)
+            $customShift = \App\Models\EmployeeShift::where('user_id', $user->id)
+                ->whereDate('shift_date', $base->format('Y-m-d'))
+                ->first();
+            if ($customShift) {
+                $shiftStart = \Carbon::parse($customShift->shift_date . ' ' . $customShift->start_time);
+                $shiftEnd   = \Carbon::parse($customShift->shift_date . ' ' . $customShift->end_time);
+                $isOvernight = (bool) $customShift->is_overnight
+                    || self::isOvernightByTime($customShift->start_time, $customShift->end_time);
+                if ($isOvernight) {
+                    $shiftEnd->addDay();
+                }
+                $maxCheckin  = $shiftStart->copy()->subHours(self::EARLY_CHECKIN_HOURS);
+                $maxCheckout = $shiftEnd->copy()->addHours(self::POST_SHIFT_WINDOW_HOURS);
+                $isValidWindow = $now->between($maxCheckin, $maxCheckout);
+                return [
+                    'type' => 'shift',
+                    'shift_name' => optional($customShift->shift)->name ?? 'Shift',
+                    'start_time' => $customShift->start_time,
+                    'end_time'   => $customShift->end_time,
+                    'grace_minutes' => self::DEFAULT_GRACE_MINUTES,
+                    'is_overnight' => $isOvernight,
+                    'shift_start' => $shiftStart,
+                    'shift_end'   => $shiftEnd,
+                    'shift_date'  => $customShift->shift_date,
+                    'invalid_window' => !$isValidWindow,
+                ];
+            }
+
             // sabtu minggu libur
             if ($day >= 6) {
                 return null;
@@ -210,6 +242,9 @@ class ScheduleService
         if ($user->work_type === 'office_6') {
 
             $day = $base->dayOfWeekIso;
+
+            $now = Carbon::now();
+
 
             // Minggu libur
             if ($day == 7) {
