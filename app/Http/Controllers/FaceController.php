@@ -417,9 +417,9 @@ class FaceController extends Controller
     {
         $user = auth()->user();
 
-        if ($user && $this->isHoliday(Carbon::today())) {
-            return redirect()->back()->with('error', 'Tidak bisa absen di hari libur!');
-        }
+        // Removed strict holiday check – UI will handle permission based on schedule.
+        // Users with a valid shift (including custom weekend shifts) can still access the scan page.
+
 
         return view('face.scan', [
             'faceRequired' => FacePolicy::isRequired($user),
