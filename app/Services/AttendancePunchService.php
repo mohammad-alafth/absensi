@@ -51,7 +51,12 @@ class AttendancePunchService
         $schedule = $this->scheduleService->getTodaySchedule($user);
 
         if (!$schedule) {
-            return $this->fail('Hari ini anda libur', 403);
+            // Hari libur, tapi tetap izinkan UI menampilkan tombol scan.
+            // Mengembalikan status OK dengan flag khusus agar UI tidak menon‑aktifkan.
+            return $this->ok('Hari ini anda libur, namun tetap dapat melakukan scan.', [
+                'type' => 'libur',
+                'allow_scan' => true,
+            ]);
         }
 
         $shiftStart = $schedule['shift_start'];
