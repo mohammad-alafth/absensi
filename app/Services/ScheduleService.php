@@ -26,11 +26,11 @@ class ScheduleService
     // (agar user shift malam masih bisa check-out pagi harinya).
     public const POST_SHIFT_WINDOW_HOURS = 6;
 
-    // Check-out baru bisa dilakukan mulai 5 menit sebelum jam selesai shift.
-    public const CHECKOUT_GRACE_MINUTES = 5;
+    // Check-out baru bisa dilakukan mulai 0 menit sebelum jam selesai shift.
+    public const CHECKOUT_GRACE_MINUTES = 0;
 
-    // Batas toleransi keterlambatan default (15 menit).
-    public const DEFAULT_GRACE_MINUTES = 15;
+    // Batas toleransi keterlambatan default (0 menit).
+    public const DEFAULT_GRACE_MINUTES = 0;
 
     /**
      * Ambil jadwal kerja hari ini (atau pada tanggal $forDate bila diisi,
@@ -102,7 +102,7 @@ class ScheduleService
                 'start_time' => '08:00:00',
                 'end_time'   => '17:00:00',
 
-                'grace_minutes' => 5,
+                'grace_minutes' => 0,
                 'is_overnight' => false,
 
                 'shift_start' => $shiftStart,
@@ -265,7 +265,7 @@ class ScheduleService
                 'start_time' => '08:00:00',
                 'end_time'   => $endTime,
 
-                'grace_minutes' => 5,
+                'grace_minutes' => 0,
                 'is_overnight' => false,
 
                 'shift_start' => $shiftStart,
