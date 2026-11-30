@@ -627,13 +627,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 $employeeRows[] = $row;
             }
 
-            // Detail rows for TANGGAL LEMBUR (one per row)
-            
-                $row = array_fill(0, count($this->headings()), '');
-                $row[10] = $dateLabel; // column for TANGGAL LEMBUR
-                // leave JAM LEMBUR column (11) empty or could be filled later
-                $employeeRows[] = $row;
-            }
+
 
 
 
