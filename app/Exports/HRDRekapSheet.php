@@ -492,25 +492,25 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
 
             if ($startDate->copy()->startOfDay()->lte($alphaEnd)) {
                 // Initialize shifts collection
-            $shifts = collect();
-            if ($employee->work_type === 'shift') {
-                // Get shift dates for alpha calculation
-                $workDates = EmployeeShift::where('user_id', $employee->id)
-                    ->whereBetween('shift_date', [
-                        $startDate->format('Y-m-d'),
-                        $alphaEnd->format('Y-m-d'),
-                    ])
-                    ->pluck('shift_date')
-                    ->map(fn($date) => Carbon::parse($date)->format('Y-m-d'))
-                    ->unique();
-                // Also fetch full shift records for jam dinas details
-                $shifts = EmployeeShift::where('user_id', $employee->id)
-                    ->whereBetween('shift_date', [
-                        $startDate->format('Y-m-d'),
-                        $alphaEnd->format('Y-m-d'),
-                    ])
-                    ->get();
-            } elseif (in_array($employee->work_type, ['office_5', 'office_6'], true)) {
+                $shifts = collect();
+                if ($employee->work_type === 'shift') {
+                    // Get shift dates for alpha calculation
+                    $workDates = EmployeeShift::where('user_id', $employee->id)
+                        ->whereBetween('shift_date', [
+                            $startDate->format('Y-m-d'),
+                            $alphaEnd->format('Y-m-d'),
+                        ])
+                        ->pluck('shift_date')
+                        ->map(fn($date) => Carbon::parse($date)->format('Y-m-d'))
+                        ->unique();
+                    // Also fetch full shift records for jam dinas details
+                    $shifts = EmployeeShift::where('user_id', $employee->id)
+                        ->whereBetween('shift_date', [
+                            $startDate->format('Y-m-d'),
+                            $alphaEnd->format('Y-m-d'),
+                        ])
+                        ->get();
+                } elseif (in_array($employee->work_type, ['office_5', 'office_6'], true)) {
                     $cursor = $startDate->copy()->startOfDay();
 
                     while ($cursor->lte($alphaEnd)) {
@@ -569,7 +569,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
 
             // Rincian jam lembur per tanggal sesuai surat lembur: "10/09: 3 Jam; 12/09: 2 Jam".
             $overtimeDetails = $overtimeJam;
- 
+
 
             // Urutkan rincian absen berdasarkan tanggal (key Y-m-d).
             ksort($absentInDates);
@@ -937,9 +937,9 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 | menampilkan satu tanggal per baris. Tinggi baris disesuaikan
                 | agar seluruh tanggal terlihat tanpa perlu auto-fit manual.
                 */
+                // Adjust row height based on multi‑line cells
                 for ($row = 7; $row < $lastRow; $row++) {
                     $maxLines = 1;
- 8
                     foreach (['G', 'I', 'J', 'O', 'P', 'Q'] as $column) {
                         $value = (string) $sheet->getCell($column . $row)->getValue();
                         $maxLines = max($maxLines, substr_count($value, "\n") + 1);
@@ -949,7 +949,6 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                         $sheet->getRowDimension($row)->setRowHeight(16 * $maxLines);
                     }
                 }
-
                 // Cetak menyesuaikan lebar halaman (sama seperti export Rekap Izin/Cuti/Lembur)
                 $sheet->getPageSetup()->setFitToWidth(1);
             },
