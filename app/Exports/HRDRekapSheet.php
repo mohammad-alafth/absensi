@@ -1,14 +1,13 @@
-
 <?php
 
 namespace App\Exports;
 
-use App\Models\User;
 use App\Models\Attendance;
 use App\Models\EmployeeShift;
 use App\Models\Leave;
 use App\Models\Permission;
-use App\Support\PermissionRange;
+use App\Models\User;
+use App\Models\PermissionRange;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithEvents;
