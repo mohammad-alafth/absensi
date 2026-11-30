@@ -181,6 +181,9 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             'NAMA PEGAWAI',
             'UNIT / ROLE',
             'TOTAL HADIR',
+            'JAM ABSEN',
+            'JAM DINAS (MASUK)',
+            'JAM DINAS (KELUAR)',
             'TOTAL TELAT',
             'TOTAL WAKTU TERLAMBAT',
             'TOTAL JAM KERJA',
@@ -206,22 +209,24 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             'A' => 50,
             'B' => 40,
             'C' => 15,
-            'D' => 15,
-            'E' => 30,
-            'F' => 20,
-            'G' => 35,
-            'H' => 18,
-            'I' => 35,
-            'J' => 30,
-            'K' => 40,
-            'L' => 46,
-            'M' => 20,
-            'N' => 20,
-            'O' => 35,
-            'P' => 35,
+            'D' => 20,
+            'E' => 20,
+            'F' => 15,
+            'G' => 15,
+            'H' => 20,
+            'I' => 30,
+            'J' => 18,
+            'K' => 35,
+            'L' => 30,
+            'M' => 40,
+            'N' => 46,
+            'O' => 20,
+            'P' => 20,
             'Q' => 35,
-            'R' => 20,
-            'S' => 20,
+            'R' => 35,
+            'S' => 35,
+            'T' => 20,
+            'U' => 20,
         ];
     }
 
@@ -485,16 +490,26 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             $workDates = collect();
 
             if ($startDate->copy()->startOfDay()->lte($alphaEnd)) {
-                if ($employee->work_type === 'shift') {
-                    $workDates = EmployeeShift::where('user_id', $employee->id)
-                        ->whereBetween('shift_date', [
-                            $startDate->format('Y-m-d'),
-                            $alphaEnd->format('Y-m-d'),
-                        ])
-                        ->pluck('shift_date')
-                        ->map(fn($date) => Carbon::parse($date)->format('Y-m-d'))
-                        ->unique();
-                } elseif (in_array($employee->work_type, ['office_5', 'office_6'], true)) {
+                // Initialize shifts collection
+            $shifts = collect();
+            if ($employee->work_type === 'shift') {
+                // Get shift dates for alpha calculation
+                $workDates = EmployeeShift::where('user_id', $employee->id)
+                    ->whereBetween('shift_date', [
+                        $startDate->format('Y-m-d'),
+                        $alphaEnd->format('Y-m-d'),
+                    ])
+                    ->pluck('shift_date')
+                    ->map(fn($date) => Carbon::parse($date)->format('Y-m-d'))
+                    ->unique();
+                // Also fetch full shift records for jam dinas details
+                $shifts = EmployeeShift::where('user_id', $employee->id)
+                    ->whereBetween('shift_date', [
+                        $startDate->format('Y-m-d'),
+                        $alphaEnd->format('Y-m-d'),
+                    ])
+                    ->get();
+            } elseif (in_array($employee->work_type, ['office_5', 'office_6'], true)) {
                     $cursor = $startDate->copy()->startOfDay();
 
                     while ($cursor->lte($alphaEnd)) {
@@ -552,83 +567,93 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             $overtimeTotalJam = $overtimeJam->sum(fn($ot) => intval($ot->total_hours));
 
             // Rincian jam lembur per tanggal sesuai surat lembur: "10/09: 3 Jam; 12/09: 2 Jam".
-            $overtimeDetails = $overtimeJam
-                ->map(fn($ot) => Carbon::parse($ot->overtime_date)->format('d/m') . ': ' . intval($ot->total_hours) . ' Jam')
-                ->implode('; ');
+            $overtimeDetails = $overtimeJam;
+ 
 
             // Urutkan rincian absen berdasarkan tanggal (key Y-m-d).
             ksort($absentInDates);
             ksort($absentOutDates);
             ksort($alphaDates);
 
-            return [
+            // Build main row and extra rows for each detail type
+            $employeeRows = [];
 
+            // Main row with summary columns (placeholders for detail columns)
+            $mainRow = [
+                // 0 NAMA PEGAWAI
                 $employee->name,
-
-                $roleLabels[$employee->role]
-                    ?? strtoupper(
-                        str_replace(
-                            '_',
-                            ' ',
-                            $employee->role
-                        )
-                    ),
-
+                // 1 UNIT / ROLE
+                $roleLabels[$employee->role] ?? strtoupper(str_replace('_', ' ', $employee->role)),
+                // 2 TOTAL HADIR
                 $hadir,
-
+                // 3 JAM ABSEN (count of attendance)
                 $telat,
-
-                sprintf(
-                    '%02d:%02d',
-                    floor($lateMinutes / 60),
-                    $lateMinutes % 60
-                ),
-
-                sprintf(
-                    '%02d:%02d',
-                    floor($totalWorkMinutes / 60),
-                    $totalWorkMinutes % 60
-                ),
-
+                // 4 JAM DINAS MASUK (placeholder, will be filled in shift rows)
+                '',
+                // 5 JAM DINAS KELUAR (placeholder)
+                '',
+                // 6 TOTAL TELAT (count of late occurrences)
+                $telat,
+                // 7 TOTAL WAKTU TERLAMBAT (HH:MM)
+                sprintf('%02d:%02d', floor($lateMinutes / 60), $lateMinutes % 60),
+                // 8 TOTAL JAM KERJA (HH:MM)
+                sprintf('%02d:%02d', floor($totalWorkMinutes / 60), $totalWorkMinutes % 60),
+                // 9 TANGGAL IZIN
                 $izinDates,
-
+                // 10 JAM IZIN
                 $jamIzinText,
-
+                // 11 TANGGAL CUTI
                 $cutiDates,
-
+                // 12 TANGGAL LEMBUR
                 $overtimeDates,
-
+                // 13 JAM LEMBUR
                 $overtimeTotalJam . ' Jam',
-
-                // L: rincian telat per hari
+                // 14 RINCIAN TELAT PER HARI (MENIT)
                 implode('; ', $lateDetails),
-
-                // M: total menit telat (angka, dipakai rumus denda)
+                // 15 TOTAL RINCIAN TELAT (MENIT)
                 $lateMinutes,
-
-                // N: placeholder formula denda keterlambatan (diisi di AfterSheet)
+                // 16 DENDA KETERLAMBATAN (placeholder, formula will fill)
                 null,
-
-                // O: rincian tanggal tanpa jam masuk
-                empty($absentInDates) ? '-' : implode("\n", $absentInDates),
-
-                // P: rincian tanggal tanpa jam keluar
-                empty($absentOutDates) ? '-' : implode("\n", $absentOutDates),
-
-                // Q: rincian tanggal alpha
-                empty($alphaDates) ? '-' : implode("\n", $alphaDates),
-
-                // R: total denda absen periode ini
+                // 17 RINCIAN TIDAK ABSEN MASUK
+                '',
+                // 18 RINCIAN TIDAK ABSEN KELUAR
+                '',
+                // 19 RINCIAN ALPHA
+                '',
+                // 20 DENDA ABSEN
                 $absentPenalty,
-
-                // S: placeholder formula total denda (N + R), diisi di AfterSheet
+                // 21 TOTAL DENDA (placeholder)
                 null,
             ];
+
+            // Add main row first
+            $employeeRows[] = $mainRow;
+
+            // Detail rows for JAM DINAS (shift times)
+            $shiftRows = [];
+            foreach ($shifts as $shift) {
+                $row = array_fill(0, count($this->headings()), '');
+                // column indexes based on headings order: 5 = JAM DINAS MASUK, 6 = JAM DINAS KELUAR
+                $row[5] = $shift->start_time;
+                $row[6] = $shift->end_time;
+                $shiftRows[] = $row;
+            }
+            $employeeRows = array_merge($employeeRows, $shiftRows);
+
+            // Detail rows for RINCIAN TIDAK ABSEN MASUK
+            foreach ($absentInDates as $dateLabel) {
+                $row = array_fill(0, count($this->headings()), '');
+                $row[16] = $dateLabel; // column index for RINCIAN TIDAK ABSEN MASUK
+                $employeeRows[] = $row;
+            }
+
+            return $employeeRows;
         })->values();
 
         // Susun ulang sebagai collection bernomor agar baris TOTAL bisa di-append
         // sebagai baris data terakhir (indeks numerik).
         $rows = $rows->values();
+
 
         // Placeholder baris TOTAL: rumus E, M, N, R, S diisi di AfterSheet agar
         // referensi baris selalu benar setelah 5 baris header di-insert.
@@ -710,7 +735,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 $this->addLogo($sheet, 'D1', public_path('images/Picture1.png'), 180);
 
                 // Styling Heading Tabel (Baris 6) - seluruh kolom A:S
-                $sheet->getStyle('A6:S6')->applyFromArray([
+                $sheet->getStyle('A6:U6')->applyFromArray([
                     'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 12],
                     'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1E40AF']],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
