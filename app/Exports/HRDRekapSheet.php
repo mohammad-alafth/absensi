@@ -543,13 +543,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             | Akumulasi Jam" pada surat lembur: "X Jam".
             */
             // Overtime data removed per requirements – no lembur columns.
-            $overtimeDates = [];
-
-
-            $overtimeTotalJam = $overtimeJam->sum(fn($ot) => intval($ot->total_hours));
-
-            // Rincian jam lembur per tanggal sesuai surat lembur: "10/09: 3 Jam; 12/09: 2 Jam".
-            $overtimeDetails = $overtimeJam;
+            
  
 
             // Urutkan rincian absen berdasarkan tanggal (key Y-m-d).
