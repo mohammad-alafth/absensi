@@ -629,13 +629,24 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             // Add main row first
             $employeeRows[] = $mainRow;
 
+            // Detail rows for JAM ABSEN (jam_masuk from attendance)
+            $attendanceRows = [];
+            foreach ($attendances as $attendance) {
+                if (!filled($attendance->jam_masuk)) continue;
+                $row = array_fill(0, count($this->headings()), '');
+                // Column index 3 corresponds to JAM ABSEN
+                $row[3] = $attendance->jam_masuk;
+                $attendanceRows[] = $row;
+            }
+            $employeeRows = array_merge($employeeRows, $attendanceRows);
+
             // Detail rows for JAM DINAS (shift times)
             $shiftRows = [];
             foreach ($shifts as $shift) {
                 $row = array_fill(0, count($this->headings()), '');
-                // column indexes based on headings order: 5 = JAM DINAS MASUK, 6 = JAM DINAS KELUAR
-                $row[5] = $shift->start_time;
-                $row[6] = $shift->end_time;
+                // column indexes based on headings order: 4 = JAM DINAS MASUK, 5 = JAM DINAS KELUAR
+                $row[4] = $shift->start_time;
+                $row[5] = $shift->end_time;
                 $shiftRows[] = $row;
             }
             $employeeRows = array_merge($employeeRows, $shiftRows);
