@@ -542,22 +542,9 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             | ditampilkan dengan format yang sama seperti "Total Durasi
             | Akumulasi Jam" pada surat lembur: "X Jam".
             */
-            $overtimeJam = Overtime::where('user_id', $employee->id)
-                ->where('status', 'approved')
-                ->whereBetween('overtime_date', [
-                    $startDate->format('Y-m-d'),
-                    $endDate->format('Y-m-d'),
-                ])
-                ->orderBy('overtime_date')
-                ->get();
+            // Overtime data removed per requirements – no lembur columns.
+            $overtimeDates = [];
 
-            $overtimeDates = $overtimeJam
-                ->map(fn($ot) => Carbon::parse($ot->overtime_date)->format('Y-m-d'))
-                ->sort()
-                ->unique()
-                ->values()
-                ->map(fn($date) => self::dateLabel($date))
-                ->implode("\n");
 
             $overtimeTotalJam = $overtimeJam->sum(fn($ot) => intval($ot->total_hours));
 
