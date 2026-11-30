@@ -35,41 +35,50 @@ class PermissionRange
      * Menghasilkan semua tanggal izin
      * yang masuk dalam periode laporan.
      */
+
     public static function datesWithin(
         $permission,
         $startDate,
         $endDate
     ): Collection {
+        $permissions = $permission instanceof Collection
+            ? $permission
+            : collect([$permission]);
+
         $periodStart = Carbon::parse($startDate)->startOfDay();
         $periodEnd = Carbon::parse($endDate)->startOfDay();
 
-        $permissionStart = Carbon::parse($permission->tanggal)
-            ->startOfDay();
-
-        $permissionEnd = $permission->tanggal_selesai
-            ? Carbon::parse($permission->tanggal_selesai)->startOfDay()
-            : $permissionStart->copy();
-
-        // Ambil irisan tanggal izin dengan periode laporan.
-        $start = $permissionStart->greaterThan($periodStart)
-            ? $permissionStart->copy()
-            : $periodStart->copy();
-
-        $end = $permissionEnd->lessThan($periodEnd)
-            ? $permissionEnd->copy()
-            : $periodEnd->copy();
-
         $dates = collect();
 
-        if ($start->greaterThan($end)) {
-            return $dates;
+        foreach ($permissions as $item) {
+            if (!$item || !$item->tanggal) {
+                continue;
+            }
+
+            $permissionStart = Carbon::parse($item->tanggal)->startOfDay();
+
+            $permissionEnd = $item->tanggal_selesai
+                ? Carbon::parse($item->tanggal_selesai)->startOfDay()
+                : $permissionStart->copy();
+
+            $start = $permissionStart->greaterThan($periodStart)
+                ? $permissionStart->copy()
+                : $periodStart->copy();
+
+            $end = $permissionEnd->lessThan($periodEnd)
+                ? $permissionEnd->copy()
+                : $periodEnd->copy();
+
+            if ($start->greaterThan($end)) {
+                continue;
+            }
+
+            while ($start->lessThanOrEqualTo($end)) {
+                $dates->push($start->toDateString());
+                $start->addDay();
+            }
         }
 
-        while ($start->lessThanOrEqualTo($end)) {
-            $dates->push($start->toDateString());
-            $start->addDay();
-        }
-
-        return $dates;
+        return $dates->unique()->values();
     }
 }
