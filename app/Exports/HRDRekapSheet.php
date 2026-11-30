@@ -584,11 +584,11 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 $employee->name,
                 // 1 UNIT / ROLE
                 $roleLabels[$employee->role] ?? strtoupper(str_replace('_', ' ', $employee->role)),
-                // 2 TOTAL HADIR
-                $hadir,
-                // 3 JAM ABSEN (count of attendance)
-                $telat,
-                // 4 JAM DINAS MASUK (placeholder, will be filled in shift rows)
+                // 2 JAM ABSEN MASUK (placeholder)
+                '',
+                // 3 JAM ABSEN KELUAR (placeholder)
+                '',
+                // 4 JAM DINAS MASUK (placeholder)
                 '',
                 // 5 JAM DINAS KELUAR (placeholder)
                 '',
@@ -612,7 +612,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 implode('; ', $lateDetails),
                 // 15 TOTAL RINCIAN TELAT (MENIT)
                 $lateMinutes,
-                // 16 DENDA KETERLAMBATAN (placeholder, formula will fill)
+                // 16 DENDA KETERLAMBATAN (placeholder)
                 null,
                 // 17 RINCIAN TIDAK ABSEN MASUK
                 '',
