@@ -184,14 +184,10 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             'JAM ABSEN KELUAR',
             'JAM DINAS MASUK',
             'JAM DINAS KELUAR',
-            'TOTAL TELAT',
-            'TOTAL WAKTU TERLAMBAT',
             'TOTAL JAM KERJA',
             'TANGGAL IZIN',
             'JAM IZIN',
             'TANGGAL CUTI',
-            'TANGGAL LEMBUR',
-            'JAM LEMBUR',
             'RINCIAN TELAT PER HARI (MENIT)',
             'TOTAL RINCIAN TELAT (MENIT)',
             'DENDA KETERLAMBATAN',
@@ -213,21 +209,19 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             'E' => 20,
             'F' => 15,
             'G' => 15,
-            'H' => 20,
-            'I' => 30,
-            'J' => 18,
-            'K' => 35,
-            'L' => 30,
-            'M' => 40,
-            'N' => 46,
-            'O' => 20,
+            'H' => 15,
+            'I' => 20,
+            'J' => 30,
+            'K' => 18,
+            'L' => 35,
+            'M' => 30,
+            'N' => 40,
+            'O' => 46,
             'P' => 20,
-            'Q' => 35,
+            'Q' => 20,
             'R' => 35,
             'S' => 35,
-            'T' => 20,
-            'U' => 20,
-            'V' => 20,
+            'T' => 35,
         ];
     }
 
@@ -593,37 +587,33 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 '',
                 // 5 JAM DINAS KELUAR (placeholder)
                 '',
-                // 6 TOTAL TELAT (count of late occurrences)
-                $telat,
-                // 7 TOTAL WAKTU TERLAMBAT (HH:MM)
-                sprintf('%02d:%02d', floor($lateMinutes / 60), $lateMinutes % 60),
-                // 8 TOTAL JAM KERJA (HH:MM)
+                // 6 TOTAL JAM KERJA (HH:MM)
                 sprintf('%02d:%02d', floor($totalWorkMinutes / 60), $totalWorkMinutes % 60),
-                // 9 TANGGAL IZIN
-                $izinDates,
-                // 10 JAM IZIN
+                // 7 TANGGAL IZIN (will be filled per‑row)
+                '',
+                // 8 JAM IZIN (total izin minutes)
                 $jamIzinText,
-                // 11 TANGGAL CUTI
-                $cutiDates,
-                // 12 TANGGAL LEMBUR
-                $overtimeDates,
-                // 13 JAM LEMBUR
-                $overtimeTotalJam . ' Jam',
-                // 14 RINCIAN TELAT PER HARI (MENIT)
-                implode('; ', $lateDetails),
-                // 15 TOTAL RINCIAN TELAT (MENIT)
-                $lateMinutes,
-                // 16 DENDA KETERLAMBATAN (placeholder)
+                // 9 TANGGAL CUTI (will be filled per‑row)
+                '',
+                // 10 TANGGAL LEMBUR (will be filled per‑row)
+                '',
+                // 11 JAM LEMBUR (will be calculated later)
                 null,
-                // 17 RINCIAN TIDAK ABSEN MASUK
+                // 12 RINCIAN TELAT PER HARI (MENIT)
+                implode('; ', $lateDetails),
+                // 13 TOTAL RINCIAN TELAT (MENIT)
+                $lateMinutes,
+                // 14 DENDA KETERLAMBATAN (placeholder)
+                null,
+                // 15 RINCIAN TIDAK ABSEN MASUK
                 '',
-                // 18 RINCIAN TIDAK ABSEN KELUAR
+                // 16 RINCIAN TIDAK ABSEN KELUAR
                 '',
-                // 19 RINCIAN ALPHA
+                // 17 RINCIAN ALPHA
                 '',
-                // 20 DENDA ABSEN
+                // 18 DENDA ABSEN
                 $absentPenalty,
-                // 21 TOTAL DENDA (placeholder)
+                // 19 TOTAL DENDA (placeholder)
                 null,
             ];
 
@@ -636,22 +626,28 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 $shiftMap[$shift->shift_date] = $shift;
             }
 
-            // Detail rows for JAM ABSEN (jam_masuk and jam_keluar) combined with JAM DINAS if shift exists
-            $attendanceRows = [];
-            foreach ($attendances as $attendance) {
-                if (!filled($attendance->jam_masuk) && !filled($attendance->jam_keluar)) continue;
+            // Detail rows for TANGGAL IZIN (one per row)
+            foreach ($izinDateSet as $dateLabel) {
                 $row = array_fill(0, count($this->headings()), '');
-                // Column index 2 = JAM ABSEN MASUK, 3 = JAM ABSEN KELUAR
-                $row[2] = $attendance->jam_masuk ?? '';
-                $row[3] = $attendance->jam_keluar ?? '';
-                // If there is a shift for the same date, fill JAM DINAS columns
-                if (isset($shiftMap[$attendance->tanggal])) {
-                    $row[4] = $shiftMap[$attendance->tanggal]->start_time;
-                    $row[5] = $shiftMap[$attendance->tanggal]->end_time;
-                }
-                $attendanceRows[] = $row;
+                $row[7] = $dateLabel; // column for TANGGAL IZIN
+                $employeeRows[] = $row;
             }
-            $employeeRows = array_merge($employeeRows, $attendanceRows);
+
+            // Detail rows for TANGGAL CUTI (one per row)
+            foreach ($cutiDateSet as $dateLabel) {
+                $row = array_fill(0, count($this->headings()), '');
+                $row[9] = $dateLabel; // column for TANGGAL CUTI
+                $employeeRows[] = $row;
+            }
+
+            // Detail rows for TANGGAL LEMBUR (one per row)
+            foreach ($overtimeDates as $dateLabel) {
+                $row = array_fill(0, count($this->headings()), '');
+                $row[10] = $dateLabel; // column for TANGGAL LEMBUR
+                // leave JAM LEMBUR column (11) empty or could be filled later
+                $employeeRows[] = $row;
+            }
+
 
 
             // Detail rows for RINCIAN TIDAK ABSEN MASUK
@@ -676,45 +672,41 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             'TOTAL',
             // 1 UNIT / ROLE
             '',
-            // 2 TOTAL HADIR
+            // 2 JAM ABSEN MASUK
             '',
-            // 3 JAM ABSEN
+            // 3 JAM ABSEN KELUAR
             '',
             // 4 JAM DINAS MASUK
             '',
             // 5 JAM DINAS KELUAR
             '',
-            // 6 TOTAL TELAT
+            // 6 TOTAL JAM KERJA
             '',
-            // 7 TOTAL WAKTU TERLAMBAT
+            // 7 TANGGAL IZIN
             '',
-            // 8 TOTAL JAM KERJA
+            // 8 JAM IZIN
             '',
-            // 9 TANGGAL IZIN
+            // 9 TANGGAL CUTI
             '',
-            // 10 JAM IZIN
+            // 10 TANGGAL LEMBUR
             '',
-            // 11 TANGGAL CUTI
-            '',
-            // 12 TANGGAL LEMBUR
-            '',
-            // 13 JAM LEMBUR (will be calculated)
+            // 11 JAM LEMBUR (will be calculated)
             null,
-            // 14 RINCIAN TELAT PER HARI (MENIT)
+            // 12 RINCIAN TELAT PER HARI (MENIT)
             '',
-            // 15 TOTAL RINCIAN TELAT (MENIT)
+            // 13 TOTAL RINCIAN TELAT (MENIT)
             null,
-            // 16 DENDA KETERLAMBATAN
+            // 14 DENDA KETERLAMBATAN
             null,
-            // 17 RINCIAN TIDAK ABSEN MASUK
+            // 15 RINCIAN TIDAK ABSEN MASUK
             '',
-            // 18 RINCIAN TIDAK ABSEN KELUAR
+            // 16 RINCIAN TIDAK ABSEN KELUAR
             '',
-            // 19 RINCIAN ALPHA
+            // 17 RINCIAN ALPHA
             '',
-            // 20 DENDA ABSEN
+            // 18 DENDA ABSEN
             null,
-            // 21 TOTAL DENDA
+            // 19 TOTAL DENDA
             null,
         ];
 
