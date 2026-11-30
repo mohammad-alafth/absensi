@@ -663,31 +663,56 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
 
         // Susun ulang sebagai collection bernomor agar baris TOTAL bisa di-append
         // sebagai baris data terakhir (indeks numerik).
-        $rows = $rows->values();
+        $rows = $rows->flatten(1)->values();
 
 
         // Placeholder baris TOTAL: rumus E, M, N, R, S diisi di AfterSheet agar
         // referensi baris selalu benar setelah 5 baris header di-insert.
         $totalRow = [
+            // 0 NAMA PEGAWAI (label)
             'TOTAL',
+            // 1 UNIT / ROLE
             '',
+            // 2 TOTAL HADIR
             '',
+            // 3 JAM ABSEN
             '',
-            null, // E: total waktu telat (HH:MM)
+            // 4 JAM DINAS MASUK
             '',
+            // 5 JAM DINAS KELUAR
             '',
+            // 6 TOTAL TELAT
             '',
+            // 7 TOTAL WAKTU TERLAMBAT
             '',
+            // 8 TOTAL JAM KERJA
             '',
+            // 9 TANGGAL IZIN
             '',
+            // 10 JAM IZIN
             '',
-            null, // M: total menit telat
-            null, // N: total denda keterlambatan
-            '',   // O
-            '',   // P
-            '',   // Q
-            null, // R: total denda absen
-            null, // S: total seluruh denda
+            // 11 TANGGAL CUTI
+            '',
+            // 12 TANGGAL LEMBUR
+            '',
+            // 13 JAM LEMBUR (will be calculated)
+            null,
+            // 14 RINCIAN TELAT PER HARI (MENIT)
+            '',
+            // 15 TOTAL RINCIAN TELAT (MENIT)
+            null,
+            // 16 DENDA KETERLAMBATAN
+            null,
+            // 17 RINCIAN TIDAK ABSEN MASUK
+            '',
+            // 18 RINCIAN TIDAK ABSEN KELUAR
+            '',
+            // 19 RINCIAN ALPHA
+            '',
+            // 20 DENDA ABSEN
+            null,
+            // 21 TOTAL DENDA
+            null,
         ];
 
         // Total jam lembur semua user (format surat lembur: "X Jam") untuk baris TOTAL kolom K.
@@ -863,7 +888,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 */
                 for ($row = 7; $row < $lastRow; $row++) {
                     $maxLines = 1;
-
+ 8
                     foreach (['G', 'I', 'J', 'O', 'P', 'Q'] as $column) {
                         $value = (string) $sheet->getCell($column . $row)->getValue();
                         $maxLines = max($maxLines, substr_count($value, "\n") + 1);
