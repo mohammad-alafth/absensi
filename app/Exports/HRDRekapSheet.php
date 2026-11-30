@@ -227,6 +227,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             'S' => 35,
             'T' => 20,
             'U' => 20,
+            'V' => 20,
         ];
     }
 
@@ -629,28 +630,28 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             // Add main row first
             $employeeRows[] = $mainRow;
 
-            // Detail rows for JAM ABSEN (jam_masuk and jam_keluar from attendance)
+            // Build a map of shift times by date for quick lookup
+            $shiftMap = [];
+            foreach ($shifts as $shift) {
+                $shiftMap[$shift->shift_date] = $shift;
+            }
+
+            // Detail rows for JAM ABSEN (jam_masuk and jam_keluar) combined with JAM DINAS if shift exists
             $attendanceRows = [];
             foreach ($attendances as $attendance) {
                 if (!filled($attendance->jam_masuk) && !filled($attendance->jam_keluar)) continue;
                 $row = array_fill(0, count($this->headings()), '');
-                // Column index 3 = JAM ABSEN MASUK, 4 = JAM ABSEN KELUAR
-                $row[3] = $attendance->jam_masuk ?? '';
-                $row[4] = $attendance->jam_keluar ?? '';
+                // Column index 2 = JAM ABSEN MASUK, 3 = JAM ABSEN KELUAR
+                $row[2] = $attendance->jam_masuk ?? '';
+                $row[3] = $attendance->jam_keluar ?? '';
+                // If there is a shift for the same date, fill JAM DINAS columns
+                if (isset($shiftMap[$attendance->tanggal])) {
+                    $row[4] = $shiftMap[$attendance->tanggal]->start_time;
+                    $row[5] = $shiftMap[$attendance->tanggal]->end_time;
+                }
                 $attendanceRows[] = $row;
             }
             $employeeRows = array_merge($employeeRows, $attendanceRows);
-
-            // Detail rows for JAM DINAS (shift times)
-            $shiftRows = [];
-            foreach ($shifts as $shift) {
-                $row = array_fill(0, count($this->headings()), '');
-                // column indexes based on updated headings order: 5 = JAM DINAS MASUK, 6 = JAM DINAS KELUAR
-                $row[5] = $shift->start_time;
-                $row[6] = $shift->end_time;
-                $shiftRows[] = $row;
-            }
-            $employeeRows = array_merge($employeeRows, $shiftRows);
 
 
             // Detail rows for RINCIAN TIDAK ABSEN MASUK
