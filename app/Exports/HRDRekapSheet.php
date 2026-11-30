@@ -181,9 +181,10 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             'NAMA PEGAWAI',
             'UNIT / ROLE',
             'TOTAL HADIR',
-            'JAM ABSEN',
-            'JAM DINAS (MASUK)',
-            'JAM DINAS (KELUAR)',
+            'JAM ABSEN MASUK',
+            'JAM ABSEN KELUAR',
+            'JAM DINAS MASUK',
+            'JAM DINAS KELUAR',
             'TOTAL TELAT',
             'TOTAL WAKTU TERLAMBAT',
             'TOTAL JAM KERJA',
@@ -586,6 +587,54 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 $roleLabels[$employee->role] ?? strtoupper(str_replace('_', ' ', $employee->role)),
                 // 2 TOTAL HADIR
                 $hadir,
+                // 3 JAM ABSEN MASUK (placeholder)
+                '',
+                // 4 JAM ABSEN KELUAR (placeholder)
+                '',
+                // 5 JAM DINAS MASUK (placeholder)
+                '',
+                // 6 JAM DINAS KELUAR (placeholder)
+                '',
+                // 7 TOTAL TELAT
+                $telat,
+                // 8 TOTAL WAKTU TERLAMBAT (HH:MM)
+                sprintf('%02d:%02d', floor($lateMinutes / 60), $lateMinutes % 60),
+                // 9 TOTAL JAM KERJA (HH:MM)
+                sprintf('%02d:%02d', floor($totalWorkMinutes / 60), $totalWorkMinutes % 60),
+                // 10 TANGGAL IZIN
+                $izinDates,
+                // 11 JAM IZIN
+                $jamIzinText,
+                // 12 TANGGAL CUTI
+                $cutiDates,
+                // 13 TANGGAL LEMBUR
+                $overtimeDates,
+                // 14 JAM LEMBUR
+                $overtimeTotalJam . ' Jam',
+                // 15 RINCIAN TELAT PER HARI (MENIT)
+                implode('; ', $lateDetails),
+                // 16 TOTAL RINCIAN TELAT (MENIT)
+                $lateMinutes,
+                // 17 DENDA KETERLAMBATAN (placeholder, formula will fill)
+                null,
+                // 18 RINCIAN TIDAK ABSEN MASUK (placeholder)
+                '',
+                // 19 RINCIAN TIDAK ABSEN KELUAR (placeholder)
+                '',
+                // 20 RINCIAN ALPHA (placeholder)
+                '',
+                // 21 DENDA ABSEN
+                $absentPenalty,
+                // 22 TOTAL DENDA (placeholder)
+                null,
+            ];
+            $mainRow = [
+                // 0 NAMA PEGAWAI
+                $employee->name,
+                // 1 UNIT / ROLE
+                $roleLabels[$employee->role] ?? strtoupper(str_replace('_', ' ', $employee->role)),
+                // 2 TOTAL HADIR
+                $hadir,
                 // 3 JAM ABSEN (count of attendance)
                 $telat,
                 // 4 JAM DINAS MASUK (placeholder, will be filled in shift rows)
@@ -629,13 +678,14 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             // Add main row first
             $employeeRows[] = $mainRow;
 
-            // Detail rows for JAM ABSEN (jam_masuk from attendance)
+            // Detail rows for JAM ABSEN (jam_masuk and jam_keluar from attendance)
             $attendanceRows = [];
             foreach ($attendances as $attendance) {
-                if (!filled($attendance->jam_masuk)) continue;
+                if (!filled($attendance->jam_masuk) && !filled($attendance->jam_keluar)) continue;
                 $row = array_fill(0, count($this->headings()), '');
-                // Column index 3 corresponds to JAM ABSEN
-                $row[3] = $attendance->jam_masuk;
+                // Column index 3 = JAM ABSEN MASUK, 4 = JAM ABSEN KELUAR
+                $row[3] = $attendance->jam_masuk ?? '';
+                $row[4] = $attendance->jam_keluar ?? '';
                 $attendanceRows[] = $row;
             }
             $employeeRows = array_merge($employeeRows, $attendanceRows);
@@ -644,12 +694,13 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             $shiftRows = [];
             foreach ($shifts as $shift) {
                 $row = array_fill(0, count($this->headings()), '');
-                // column indexes based on headings order: 4 = JAM DINAS MASUK, 5 = JAM DINAS KELUAR
-                $row[4] = $shift->start_time;
-                $row[5] = $shift->end_time;
+                // column indexes based on updated headings order: 5 = JAM DINAS MASUK, 6 = JAM DINAS KELUAR
+                $row[5] = $shift->start_time;
+                $row[6] = $shift->end_time;
                 $shiftRows[] = $row;
             }
             $employeeRows = array_merge($employeeRows, $shiftRows);
+
 
             // Detail rows for RINCIAN TIDAK ABSEN MASUK
             foreach ($absentInDates as $dateLabel) {
