@@ -180,7 +180,6 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
         return [
             'NAMA PEGAWAI',
             'UNIT / ROLE',
-            'TOTAL HADIR',
             'JAM ABSEN MASUK',
             'JAM ABSEN KELUAR',
             'JAM DINAS MASUK',
@@ -492,25 +491,25 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
 
             if ($startDate->copy()->startOfDay()->lte($alphaEnd)) {
                 // Initialize shifts collection
-                $shifts = collect();
-                if ($employee->work_type === 'shift') {
-                    // Get shift dates for alpha calculation
-                    $workDates = EmployeeShift::where('user_id', $employee->id)
-                        ->whereBetween('shift_date', [
-                            $startDate->format('Y-m-d'),
-                            $alphaEnd->format('Y-m-d'),
-                        ])
-                        ->pluck('shift_date')
-                        ->map(fn($date) => Carbon::parse($date)->format('Y-m-d'))
-                        ->unique();
-                    // Also fetch full shift records for jam dinas details
-                    $shifts = EmployeeShift::where('user_id', $employee->id)
-                        ->whereBetween('shift_date', [
-                            $startDate->format('Y-m-d'),
-                            $alphaEnd->format('Y-m-d'),
-                        ])
-                        ->get();
-                } elseif (in_array($employee->work_type, ['office_5', 'office_6'], true)) {
+            $shifts = collect();
+            if ($employee->work_type === 'shift') {
+                // Get shift dates for alpha calculation
+                $workDates = EmployeeShift::where('user_id', $employee->id)
+                    ->whereBetween('shift_date', [
+                        $startDate->format('Y-m-d'),
+                        $alphaEnd->format('Y-m-d'),
+                    ])
+                    ->pluck('shift_date')
+                    ->map(fn($date) => Carbon::parse($date)->format('Y-m-d'))
+                    ->unique();
+                // Also fetch full shift records for jam dinas details
+                $shifts = EmployeeShift::where('user_id', $employee->id)
+                    ->whereBetween('shift_date', [
+                        $startDate->format('Y-m-d'),
+                        $alphaEnd->format('Y-m-d'),
+                    ])
+                    ->get();
+            } elseif (in_array($employee->work_type, ['office_5', 'office_6'], true)) {
                     $cursor = $startDate->copy()->startOfDay();
 
                     while ($cursor->lte($alphaEnd)) {
@@ -569,7 +568,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
 
             // Rincian jam lembur per tanggal sesuai surat lembur: "10/09: 3 Jam; 12/09: 2 Jam".
             $overtimeDetails = $overtimeJam;
-
+ 
 
             // Urutkan rincian absen berdasarkan tanggal (key Y-m-d).
             ksort($absentInDates);
@@ -579,55 +578,7 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
             // Build main row and extra rows for each detail type
             $employeeRows = [];
 
-            // Main row with summary columns (placeholders for detail columns)
-            $mainRow = [
-                // 0 NAMA PEGAWAI
-                $employee->name,
-                // 1 UNIT / ROLE
-                $roleLabels[$employee->role] ?? strtoupper(str_replace('_', ' ', $employee->role)),
-                // 2 TOTAL HADIR
-                $hadir,
-                // 3 JAM ABSEN MASUK (placeholder)
-                '',
-                // 4 JAM ABSEN KELUAR (placeholder)
-                '',
-                // 5 JAM DINAS MASUK (placeholder)
-                '',
-                // 6 JAM DINAS KELUAR (placeholder)
-                '',
-                // 7 TOTAL TELAT
-                $telat,
-                // 8 TOTAL WAKTU TERLAMBAT (HH:MM)
-                sprintf('%02d:%02d', floor($lateMinutes / 60), $lateMinutes % 60),
-                // 9 TOTAL JAM KERJA (HH:MM)
-                sprintf('%02d:%02d', floor($totalWorkMinutes / 60), $totalWorkMinutes % 60),
-                // 10 TANGGAL IZIN
-                $izinDates,
-                // 11 JAM IZIN
-                $jamIzinText,
-                // 12 TANGGAL CUTI
-                $cutiDates,
-                // 13 TANGGAL LEMBUR
-                $overtimeDates,
-                // 14 JAM LEMBUR
-                $overtimeTotalJam . ' Jam',
-                // 15 RINCIAN TELAT PER HARI (MENIT)
-                implode('; ', $lateDetails),
-                // 16 TOTAL RINCIAN TELAT (MENIT)
-                $lateMinutes,
-                // 17 DENDA KETERLAMBATAN (placeholder, formula will fill)
-                null,
-                // 18 RINCIAN TIDAK ABSEN MASUK (placeholder)
-                '',
-                // 19 RINCIAN TIDAK ABSEN KELUAR (placeholder)
-                '',
-                // 20 RINCIAN ALPHA (placeholder)
-                '',
-                // 21 DENDA ABSEN
-                $absentPenalty,
-                // 22 TOTAL DENDA (placeholder)
-                null,
-            ];
+
             $mainRow = [
                 // 0 NAMA PEGAWAI
                 $employee->name,
@@ -933,22 +884,22 @@ class HRDRekapSheet implements FromCollection, WithEvents, WithHeadings, WithCol
                 |------------------------------------------------------------------
                 | TINGGI BARIS MENGIKUTI JUMLAH TANGGAL
                 |------------------------------------------------------------------
-                | Kolom G (izin), I (cuti), J (lembur), O/P/Q (rincian absen)
+       DI         | Kolom G (izin), I (cuti), J (lembur), O/P/Q (rincian absen)
                 | menampilkan satu tanggal per baris. Tinggi baris disesuaikan
                 | agar seluruh tanggal terlihat tanpa perlu auto-fit manual.
                 */
-                // Adjust row height based on multi‑line cells
-                for ($row = 7; $row < $lastRow; $row++) {
-                    $maxLines = 1;
-                    foreach (['G', 'I', 'J', 'O', 'P', 'Q'] as $column) {
-                        $value = (string) $sheet->getCell($column . $row)->getValue();
-                        $maxLines = max($maxLines, substr_count($value, "\n") + 1);
-                    }
+              // Adjust row height based on multi‑line cells
+for ($row = 7; $row < $lastRow; $row++) {
+    $maxLines = 1;
+    foreach (['G', 'I', 'J', 'O', 'P', 'Q'] as $column) {
+        $value = (string) $sheet->getCell($column . $row)->getValue();
+        $maxLines = max($maxLines, substr_count($value, "\n") + 1);
+    }
 
-                    if ($maxLines > 1) {
-                        $sheet->getRowDimension($row)->setRowHeight(16 * $maxLines);
-                    }
-                }
+    if ($maxLines > 1) {
+        $sheet->getRowDimension($row)->setRowHeight(16 * $maxLines);
+    }
+}
                 // Cetak menyesuaikan lebar halaman (sama seperti export Rekap Izin/Cuti/Lembur)
                 $sheet->getPageSetup()->setFitToWidth(1);
             },
