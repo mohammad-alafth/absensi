@@ -680,7 +680,10 @@ class ApprovalFlowService
             }
         }
 
-        return null;
+        // FALLBACK: snapshot lama tidak cocok (mis. role masih kabag_marketing
+        // karena diubah setelah pengajuan dibuat). Pakai resolusi live dari DB
+        // agar data existing tetap muncul di antrean approver.
+        return self::stageForApproverRole($role);
     }
 
     /** Record a configuration change and publish the resulting version. */

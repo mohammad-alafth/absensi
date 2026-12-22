@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\Holiday;
 use App\Models\Permission;
 use App\Models\User;
 use App\Support\FaceResult;
@@ -51,11 +52,21 @@ class AttendancePunchService
         $schedule = $this->scheduleService->getTodaySchedule($user);
 
         if (!$schedule) {
+            // Hari libur admin hanya berlaku untuk karyawan non-shift (office_5 & office_6).
+            $adminHoliday = in_array($user->work_type, ['office_5', 'office_6'], true)
+                ? Holiday::findByDate($now)
+                : null;
+
+            $message = $adminHoliday
+                ? 'Hari ini adalah hari libur (' . $adminHoliday->name . '). Anda tidak diwajibkan melakukan absensi.'
+                : 'Hari ini anda libur, namun tetap dapat melakukan scan.';
+
             // Hari libur, tapi tetap izinkan UI menampilkan tombol scan.
-            // Mengembalikan status OK dengan flag khusus agar UI tidak menon‑aktifkan.
-            return $this->ok('Hari ini anda libur, namun tetap dapat melakukan scan.', [
+            // Mengembalikan status OK dengan flag khusus agar UI tidak menon-aktifkan.
+            return $this->ok($message, [
                 'type' => 'libur',
                 'allow_scan' => true,
+                'holiday_name' => $adminHoliday?->name,
             ]);
         }
 

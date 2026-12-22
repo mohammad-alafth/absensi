@@ -45,6 +45,7 @@ use App\Http\Controllers\Admin\FaceAuditController;
 use App\Http\Controllers\Admin\FaceSettingsController;
 use App\Http\Controllers\Admin\AdminControlCenterController;
 use App\Http\Controllers\Admin\PermissionMatrixController;
+use App\Http\Controllers\Admin\HolidayCalendarController;
 use App\Support\FaceSettings;
 use App\Http\Controllers\FaceController;
 use App\Http\Controllers\HRD\FaceReviewController;
@@ -690,6 +691,19 @@ Route::middleware(['auth', 'verified', 'permission', 'role:admin'])
         // Pulihkan konfigurasi bawaan sistem
         Route::post('/approval-flows/sync-defaults', [ApprovalFlowController::class, 'syncDefaults'])
             ->name('approval-flows.sync-defaults');
+
+        /*----------------------------------------------------------
+        | ADMIN AREA - KALENDER HARI LIBUR (Office 5 & Office 6)
+        |----------------------------------------------------------
+        | Hanya admin yang berwenang. Karyawan shift tidak terpengaruh.
+        |----------------------------------------------------------*/
+        Route::get('/holiday-calendar', [HolidayCalendarController::class, 'index'])->name('holiday-calendar.index');
+        Route::get('/holiday-calendar/events', [HolidayCalendarController::class, 'events'])->name('holiday-calendar.events');
+        Route::post('/holiday-calendar', [HolidayCalendarController::class, 'store'])->name('holiday-calendar.store');
+        Route::put('/holiday-calendar/{holiday}', [HolidayCalendarController::class, 'update'])->name('holiday-calendar.update');
+        Route::delete('/holiday-calendar/{holiday}', [HolidayCalendarController::class, 'destroy'])->name('holiday-calendar.destroy');
+        Route::get('/holiday-calendar/summary', [HolidayCalendarController::class, 'summary'])->name('holiday-calendar.summary');
+        Route::get('/holiday-calendar/employees', [HolidayCalendarController::class, 'affectedEmployees'])->name('holiday-calendar.employees');
     });
 
 /*

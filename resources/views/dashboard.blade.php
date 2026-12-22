@@ -66,21 +66,44 @@
                     </div>
                 </div>
 
-                <div class="relative mx-auto mt-5 max-w-2xl rounded-xl border border-[#c4c5d7]/60 bg-[#eff4ff] p-3 text-left">
-                    <div class="flex items-start gap-3">
-                        <span class="material-symbols-outlined mt-0.5 text-[22px] text-[#2151da]">event_available</span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-[11px] font-semibold uppercase tracking-wide text-[#565e74]">Jadwal Shift Hari Ini</p>
-                            <p class="mt-1 break-words text-sm font-bold leading-5 text-[#0b1c30]">{{ $schedule }}</p>
-                            @if($scheduleData && !empty($scheduleData['start_time']))
-                                <p class="mt-1 text-xs text-[#565e74]">
-                                    {{ $scheduleData['shift_name'] ?? 'Shift' }} ·
-                                    {{ \Carbon\Carbon::parse($scheduleData['start_time'])->format('H:i') }}–{{ \Carbon\Carbon::parse($scheduleData['end_time'])->format('H:i') }}
+                @if(!empty($adminHoliday))
+                    <div class="relative mx-auto mt-5 max-w-2xl rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-left">
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined mt-0.5 text-[22px] text-rose-600">event_busy</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[11px] font-bold uppercase tracking-wide text-rose-700">HARI LIBUR</p>
+                                <p class="mt-1 break-words text-sm font-bold leading-5 text-rose-900">
+                                    Keterangan: {{ $adminHoliday->name }}
                                 </p>
-                            @endif
+                                <p class="mt-0.5 text-xs font-semibold text-rose-700">
+                                    Jadwal: LIBUR
+                                    @if(!empty($adminHoliday->description))
+                                        <span class="font-normal text-rose-700/90"> — {{ $adminHoliday->description }}</span>
+                                    @endif
+                                </p>
+                                <p class="mt-1 text-[11px] text-rose-700/90">
+                                    Anda tidak diwajibkan melakukan absen masuk maupun absen pulang hari ini.
+                                </p>
+                            </div>
                         </div>
                     </div>
-                </div>
+                @else
+                    <div class="relative mx-auto mt-5 max-w-2xl rounded-xl border border-[#c4c5d7]/60 bg-[#eff4ff] p-3 text-left">
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined mt-0.5 text-[22px] text-[#2151da]">event_available</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[11px] font-semibold uppercase tracking-wide text-[#565e74]">Jadwal Shift Hari Ini</p>
+                                <p class="mt-1 break-words text-sm font-bold leading-5 text-[#0b1c30]">{{ $schedule }}</p>
+                                @if($scheduleData && !empty($scheduleData['start_time']))
+                                    <p class="mt-1 text-xs text-[#565e74]">
+                                        {{ $scheduleData['shift_name'] ?? 'Shift' }} ·
+                                        {{ \Carbon\Carbon::parse($scheduleData['start_time'])->format('H:i') }}–{{ \Carbon\Carbon::parse($scheduleData['end_time'])->format('H:i') }}
+                                    </p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </section>
 
             <x-overtime-punch-banner :state="$overtimePunchState ?? null" />

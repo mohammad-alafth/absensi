@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\Holiday;
 use App\Models\Permission;
 use App\Models\Leave;
 use App\Models\Overtime;
@@ -18,7 +19,9 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         $today = Carbon::today();
-        $isHoliday = $this->isHoliday($today);
+        $isNonShift = in_array($user->work_type, ['office_5', 'office_6'], true);
+        $adminHoliday = $isNonShift ? Holiday::findByDate($today) : null;
+        $isHoliday = $adminHoliday !== null || $this->isHoliday($today);
 
         /*
     |------------------------------------------------------------------
@@ -146,7 +149,8 @@ class DashboardController extends Controller
             'pendingOvertimeCount',
             'overtimePunchState',
             'pendingShiftChangeCount',
-            'isHoliday'
+            'isHoliday',
+            'adminHoliday'
         ));
     }
 

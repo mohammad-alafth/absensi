@@ -31,6 +31,7 @@ class PermissionRegistrySeeder extends Seeder
             ['key' => 'reports', 'label' => 'Laporan dan Kalender', 'sort_order' => 110],
             ['key' => 'face_review', 'label' => 'Review Wajah', 'sort_order' => 120],
             ['key' => 'approval_config', 'label' => 'Konfigurasi Approval', 'sort_order' => 130],
+            ['key' => 'holiday_calendar', 'label' => 'Kalender Hari Libur', 'sort_order' => 135],
             ['key' => 'face_settings', 'label' => 'Pengaturan Wajah', 'sort_order' => 140],
         ];
 
@@ -134,6 +135,12 @@ class PermissionRegistrySeeder extends Seeder
                 ['key' => 'face_service.test', 'label' => 'Test Face Service', 'category' => 'special'],
                 ['key' => 'face_service.control', 'label' => 'Kontrol Face Service', 'category' => 'special'],
                 ['key' => 'face_audit.view', 'label' => 'Lihat Audit Wajah', 'category' => 'view'],
+            ],
+            'holiday_calendar' => [
+                ['key' => 'holiday_calendar.view', 'label' => 'Lihat Kalender Hari Libur', 'category' => 'view'],
+                ['key' => 'holiday_calendar.create', 'label' => 'Buat Hari Libur', 'category' => 'action'],
+                ['key' => 'holiday_calendar.update', 'label' => 'Ubah Hari Libur', 'category' => 'action'],
+                ['key' => 'holiday_calendar.delete', 'label' => 'Hapus Hari Libur', 'category' => 'action'],
             ],
         ];
 

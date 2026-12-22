@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\Attendance;
 use App\Models\EmployeeShift;
+use App\Models\Holiday;
 use App\Models\Leave;
 use App\Models\Permission;
 use App\Models\User;
@@ -202,10 +203,14 @@ class HRDRekapSheet implements
 
         $roleLabels = self::roleLabels();
 
+        // Hari libur bersama yang ditetapkan admin (hanya berlaku untuk office_5 & office_6).
+        $adminHolidayDates = Holiday::datesInRange($startDate, $endDate);
+
         $rows = $employees->map(function ($employee) use (
             $startDate,
             $endDate,
-            $roleLabels
+            $roleLabels,
+            $adminHolidayDates
         ) {
 
             /*
@@ -566,12 +571,13 @@ class HRDRekapSheet implements
 
                     while ($cursor->lte($alphaEnd)) {
 
+                        $day = $cursor->format('Y-m-d');
                         $isWorkday = $employee->work_type === 'office_5'
                             ? !$cursor->isWeekend()
                             : $cursor->dayOfWeek !== Carbon::SUNDAY;
 
-                        if ($isWorkday) {
-                            $workDates->push($cursor->format('Y-m-d'));
+                        if ($isWorkday && !$adminHolidayDates->contains($day)) {
+                            $workDates->push($day);
                         }
 
                         $cursor->addDay();

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EmployeeShift;
+use App\Models\Holiday;
 use App\Models\Leave;
 use Carbon\Carbon;
 
@@ -124,11 +125,17 @@ class LeaveDayCalculator
 
         switch ($user->work_type) {
             case 'office_5':
-                // Senin - Jumat; Sabtu & Minggu libur.
+                // Senin - Jumat; Sabtu, Minggu, dan hari libur admin libur.
+                if (Holiday::isAdminHoliday($date)) {
+                    return false;
+                }
                 return $date->dayOfWeekIso <= 5;
 
             case 'office_6':
-                // Senin - Sabtu; Minggu libur.
+                // Senin - Sabtu; Minggu dan hari libur admin libur.
+                if (Holiday::isAdminHoliday($date)) {
+                    return false;
+                }
                 return $date->dayOfWeekIso <= 6;
 
             case 'shift':

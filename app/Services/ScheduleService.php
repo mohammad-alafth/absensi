@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EmployeeShift;
+use App\Models\Holiday;
 use Carbon\Carbon;
 
 class ScheduleService
@@ -56,6 +57,12 @@ class ScheduleService
 
             $now = Carbon::now();
 
+
+            // Hari libur admin ditetapkan -> LIBUR untuk office_5 (prioritas atas,
+            // termasuk custom EmployeeShift pada tanggal tersebut).
+            if (Holiday::isAdminHoliday($base)) {
+                return null;
+            }
 
             // Check for a custom shift assignment (including weekends)
             $customShift = \App\Models\EmployeeShift::where('user_id', $user->id)
@@ -245,6 +252,11 @@ class ScheduleService
 
             $now = Carbon::now();
 
+
+            // Hari libur admin ditetapkan -> LIBUR untuk office_6 (prioritas atas).
+            if (Holiday::isAdminHoliday($base)) {
+                return null;
+            }
 
             // Minggu libur
             if ($day == 7) {

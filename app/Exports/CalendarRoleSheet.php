@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\Attendance;
 use App\Models\EmployeeShift;
+use App\Models\Holiday;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -72,6 +73,9 @@ class CalendarRoleSheet implements WithTitle, WithEvents
                 /*
                 | LOOP USERS
                 */
+                // Hari libur bersama admin (hanya berlaku untuk office_5 & office_6).
+                $adminHolidayDates = Holiday::datesInRange($this->start, $this->end);
+
                 foreach ($this->users as $user) {
 
                     $days = collect();
@@ -104,7 +108,12 @@ class CalendarRoleSheet implements WithTitle, WithEvents
                             $endTime   = $employeeShift?->shift?->end_time ?? '-';
                         } elseif ($user->work_type === 'office_5') {
 
-                            if ($dayOfWeek >= 1 && $dayOfWeek <= 5) {
+                            if ($adminHolidayDates->contains($date->format('Y-m-d'))) {
+
+                                $shiftName = 'Libur';
+                                $startTime = '-';
+                                $endTime   = '-';
+                            } elseif ($dayOfWeek >= 1 && $dayOfWeek <= 5) {
 
                                 $shiftName = 'Office 5';
                                 $startTime = '08:00';
@@ -117,7 +126,12 @@ class CalendarRoleSheet implements WithTitle, WithEvents
                             }
                         } elseif ($user->work_type === 'office_6') {
 
-                            if ($dayOfWeek >= 1 && $dayOfWeek <= 5) {
+                            if ($adminHolidayDates->contains($date->format('Y-m-d'))) {
+
+                                $shiftName = 'Libur';
+                                $startTime = '-';
+                                $endTime   = '-';
+                            } elseif ($dayOfWeek >= 1 && $dayOfWeek <= 5) {
 
                                 $shiftName = 'Office 6';
                                 $startTime = '08:00';

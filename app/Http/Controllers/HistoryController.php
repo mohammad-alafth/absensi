@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Attendance;
+use App\Models\Holiday;
 use App\Models\Leave;
 use App\Models\Permission;
 use App\Models\Overtime;
@@ -165,6 +166,10 @@ class HistoryController extends Controller
         $dateStart = $periodStart->format('Y-m-d');
         $dateEnd   = $periodEnd->format('Y-m-d');
 
+        // Hari libur admin dalam rentang (tampilan informatif karyawan;
+        // tidak mengubah jadwal karyawan shift).
+        $adminHolidays = Holiday::inRange($dateStart, $dateEnd)->keyBy('date');
+
         /*
         |--------------------------------------------------------------------------
         | KUMPULKAN DATA ABSEN / JADWAL / CUTI / IZIN
@@ -296,6 +301,12 @@ class HistoryController extends Controller
                     $kind = 'off';
                     $note = 'Tidak ada jadwal (Libur/Off)';
                 }
+            }
+
+            // Anotasi hari libur admin untuk karyawan (informative;
+            // tidak mengubah jadwal kerja, tidak memengaruhi hitungan rekap).
+            if (! $attendance && isset($adminHolidays[$dateStr])) {
+                $note = $adminHolidays[$dateStr]->name;
             }
 
             // Jam masuk / keluar
@@ -453,6 +464,10 @@ class HistoryController extends Controller
         $dayOfWeekIso = (int) $date->dayOfWeekIso; // 1=Senin ... 7=Minggu
 
         if ($user->work_type === 'office_5') {
+            if (\App\Models\Holiday::isAdminHoliday($date)) {
+                return null;
+            }
+
             if ($dayOfWeekIso > 5) {
                 return null;
             }
@@ -467,6 +482,10 @@ class HistoryController extends Controller
         }
 
         if ($user->work_type === 'office_6') {
+            if (\App\Models\Holiday::isAdminHoliday($date)) {
+                return null;
+            }
+
             if ($dayOfWeekIso === 7) {
                 return null;
             }

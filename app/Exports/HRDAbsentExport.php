@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\User;
 use App\Models\Attendance;
+use App\Models\Holiday;
 use App\Models\Leave;
 use App\Models\Permission;
 use App\Models\EmployeeShift;
@@ -158,6 +159,7 @@ class HRDAbsentExport implements FromCollection, WithEvents, WithHeadings, WithC
         }
         $leaveDates = $leaveDates->unique();
 
+        $adminHolidayDates = Holiday::datesInRange($start, $end);
         $absentDates = [];
 
         if ($employee->work_type === 'shift') {
@@ -182,6 +184,7 @@ class HRDAbsentExport implements FromCollection, WithEvents, WithHeadings, WithC
                 if (!$curr->isWeekend()) {
                     $day = $curr->format('Y-m-d');
                     if (
+                        !$adminHolidayDates->contains($day) &&
                         !$attendanceDates->contains($day) &&
                         !$permissionDates->contains($day) &&
                         !$leaveDates->contains($day)
@@ -197,6 +200,7 @@ class HRDAbsentExport implements FromCollection, WithEvents, WithHeadings, WithC
                 if ($curr->dayOfWeek !== Carbon::SUNDAY) {
                     $day = $curr->format('Y-m-d');
                     if (
+                        !$adminHolidayDates->contains($day) &&
                         !$attendanceDates->contains($day) &&
                         !$permissionDates->contains($day) &&
                         !$leaveDates->contains($day)

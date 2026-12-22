@@ -146,6 +146,14 @@ class RoleMenuService
             'icon' => 'fact_check',
             'admin_only' => true,
         ],
+        'holiday_calendar' => [
+            'label' => 'Kalender Hari Libur',
+            'route' => 'admin.holiday-calendar.index',
+            'permission' => 'holiday_calendar.view',
+            'icon' => 'calendar_today',
+            'admin_only' => true,
+            'description' => 'Pengaturan hari libur bersama karyawan Office 5 dan Office 6.',
+        ],
         'hrd_rekap' => [
             'label' => 'Rekap Absensi HRD',
             'route' => 'hrd.rekap',
@@ -243,7 +251,7 @@ class RoleMenuService
         ],
         'group_admin' => [
             'label' => 'Administrasi',
-            'children' => ['admin_control', 'access_management', 'approval_flows', 'face_settings', 'face_audit'],
+            'children' => ['admin_control', 'access_management', 'approval_flows', 'holiday_calendar', 'face_settings', 'face_audit'],
         ],
     ];
 
@@ -305,6 +313,7 @@ class RoleMenuService
             'admin_control',
             'access_management',
             'approval_flows',
+            'holiday_calendar',
             'face_settings',
             'face_audit',
         ],
@@ -331,6 +340,7 @@ class RoleMenuService
         'approval_config.view',
         'face_settings.view',
         'face_audit.view',
+        'holiday_calendar.view',
         'user.access.manage',
     ];
 

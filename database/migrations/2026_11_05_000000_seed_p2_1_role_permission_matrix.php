@@ -66,6 +66,8 @@ return new class extends Migration
             'face_settings.view', 'face_settings.update', 'face_settings.reset',
             'face_service.test', 'face_service.control', 'face_audit.view',
             'user.approval', 'user.password.reset', 'user.quota.update',
+            'holiday_calendar.view', 'holiday_calendar.create', 'holiday_calendar.update',
+            'holiday_calendar.delete',
         ];
 
         DB::transaction(function () use ($roleCapabilities): void {

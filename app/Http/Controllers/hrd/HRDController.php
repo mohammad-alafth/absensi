@@ -14,6 +14,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Models\Leave;
 use App\Models\Overtime;
 use App\Models\EmployeeShift;
+use App\Models\Holiday;
 use App\Models\Permission;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -1291,6 +1292,9 @@ class HRDController extends Controller
             ->get()
             ->groupBy('user_id');
 
+        // Hari libur bersama yang ditetapkan admin (hanya berlaku untuk office_5 & office_6).
+        $adminHolidayDates = Holiday::datesInRange($start, $end);
+
         $data = collect();
 
         foreach ($employees as $employee) {
@@ -1342,6 +1346,7 @@ class HRDController extends Controller
                     if (!$curr->isWeekend()) {
                         $day = $curr->format('Y-m-d');
                         if (
+                            !$adminHolidayDates->contains($day) &&
                             !$attendanceDates->contains($day) &&
                             !$permissionDates->contains($day) &&
                             !$leaveDates->contains($day)
@@ -1357,6 +1362,7 @@ class HRDController extends Controller
                     if ($curr->dayOfWeek !== Carbon::SUNDAY) {
                         $day = $curr->format('Y-m-d');
                         if (
+                            !$adminHolidayDates->contains($day) &&
                             !$attendanceDates->contains($day) &&
                             !$permissionDates->contains($day) &&
                             !$leaveDates->contains($day)
@@ -1777,6 +1783,7 @@ class HRDController extends Controller
     */
         if ($employee->work_type === 'office_5') {
 
+            $adminHolidayDates = Holiday::datesInRange($startDate, $endDate);
             $alpha = 0;
 
             $date = $startDate->copy();
@@ -1788,6 +1795,7 @@ class HRDController extends Controller
                     $day = $date->format('Y-m-d');
 
                     if (
+                        !$adminHolidayDates->contains($day) &&
                         !$attendanceDates->contains($day) &&
                         !$permissionDates->contains($day) &&
                         !$leaveDates->contains($day)
@@ -1809,6 +1817,7 @@ class HRDController extends Controller
     */
         if ($employee->work_type === 'office_6') {
 
+            $adminHolidayDates = Holiday::datesInRange($startDate, $endDate);
             $alpha = 0;
 
             $date = $startDate->copy();
@@ -1821,6 +1830,7 @@ class HRDController extends Controller
                     $day = $date->format('Y-m-d');
 
                     if (
+                        !$adminHolidayDates->contains($day) &&
                         !$attendanceDates->contains($day) &&
                         !$permissionDates->contains($day) &&
                         !$leaveDates->contains($day)
