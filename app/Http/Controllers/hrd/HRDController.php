@@ -1601,7 +1601,8 @@ class HRDController extends Controller
         | Sebelumnya: 1 query Attendance per baris shift (N+1). Sekarang 1 query.
         | Hasil tampilan tetap sama karena tanggal absensi dipetakan per hari.
         */
-        $attendanceByDate = Attendance::where('user_id', $user->id)
+        $attendanceByDate = Attendance::with('user')
+            ->where('user_id', $user->id)
             ->whereBetween('tanggal', [$periodStart, $periodEnd])
             ->select('user_id', 'tanggal', 'jam_masuk', 'jam_keluar')
             ->get()

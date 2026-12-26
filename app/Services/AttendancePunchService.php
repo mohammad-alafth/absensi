@@ -87,15 +87,140 @@ class AttendancePunchService
             ->orderByDesc('jam_masuk')
             ->first();
 
+        // --- MODIFIKASI: Cek status absen saat ini ---
+        $hasCheckIn = $attendance && $attendance->jam_masuk;
+        $hasCheckOut = $attendance && $attendance->jam_keluar;
+
+        // Batas waktu 2 jam setelah scheduled_checkin
+        $twoHoursAfterCheckin = $shiftStart->copy()->addHours(2);
+
+        // Jika belum ada record absen untuk hari ini → buat baru
         if (!$attendance) {
-            return $this->checkIn($user, $context, $now, $shiftStart, $shiftEnd, $shiftDate, $lateLimit);
+            // Jika lebih dari 2 jam setelah scheduled_checkin → catat sebagai check-out (jam_keluar)
+            if ($now->gt($twoHoursAfterCheckin)) {
+                return $this->checkOutWithoutCheckIn($user, $context, $now, $shiftStart, $shiftEnd, $shiftDate);
+            }
+            return $this->independentPunch($user, $context, $now, $shiftStart, $shiftEnd, $shiftDate, $lateLimit, null);
         }
 
-        if ($attendance->jam_keluar) {
-            return $this->fail('Anda sudah check out hari ini', 403);
+        // Jika sudah ada record:
+        // - Jika sudah punya check-out → cek apakah user ingin check-in lagi (buat record baru)
+        // - Jika hanya punya check-in → izinkan check-out
+        // - Jika hanya punya check-out → izinkan check-in
+
+        if ($hasCheckOut && !$hasCheckIn) {
+            // Sudah check-out tapi blum check-in → tidak boleh check-out lagi
+            // Hanya boleh check-in baru (bila lebih dari 2 jam setelah scheduled_checkin)
+            if ($now->gt($twoHoursAfterCheckin)) {
+                return $this->independentPunch($user, $context, $now, $shiftStart, $shiftEnd, $shiftDate, $lateLimit, 'check_in');
+            }
+            return $this->fail('Anda sudah check-out hari ini', 403);
         }
 
-        return $this->checkOut($user, $attendance, $now, $shiftEnd, $context);
+        if ($hasCheckIn && $hasCheckOut) {
+            // Sudah ada kedua-check-in dan check-out → cek apakah hari baru atau ingin ulang
+            // Untuk sekarang: kembalikan error, atau bisa dibuat record baru untuk hari berikutnya
+            return $this->fail('Anda sudah melakukan check-in dan check-out hari ini', 403);
+        }
+
+        if ($hasCheckIn && !$hasCheckOut) {
+            // Sudah check-in tapi blum check-out → izinkan check-out
+            return $this->checkOut($user, $attendance, $now, $shiftEnd, $context);
+        }
+
+        // Fallback (seharusnya tidak tercapai)
+        return $this->fail('Status absen tidak dikenali', 403);
+    }
+
+    /**
+     * Punch independen: bisa check-in maupun check-out tanpa ketergantungan.
+     * Jika $direction adalah 'check_in', akan membuat record baru dengan jam_masuk.
+     * Jika $direction adalah 'check_out', akan update record existente dengan jam_keluar.
+     * Jika null, logika akan menentukan berdasarkan apa yang belum terisi.
+     */
+    private function independentPunch(
+        User $user,
+        array $context,
+        Carbon $now,
+        Carbon $shiftStart,
+        Carbon $shiftEnd,
+        string $shiftDate,
+        Carbon $lateLimit,
+        ?string $direction
+    ): array {
+        // Jika direction adalah check_out dan attendance sudah punya jam_masuk, lanjutkan ke check-out
+        if ($direction === 'check_out') {
+            // Cek apakah attendance sudah ada jam_masuk-nya
+            $attendance = Attendance::where('user_id', $user->id)
+                ->where('tanggal', $shiftDate)
+                ->first();
+
+            if ($attendance && $attendance->jam_masuk) {
+                return $this->checkOut($user, $attendance, $now, $shiftEnd, $context);
+            }
+        }
+
+        // Jika direction adalah check_in atau tidak ada direction yang spesifik,
+        // buat attendance baru dengan jam_masuk
+        $status = 'hadir';
+        $lateMinutes = 0;
+
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            ...$this->deviceColumnData($context),
+            'tanggal' => $shiftDate,
+            'jam_masuk' => $now,
+            'latitude' => $context['latitude'] ?? null,
+            'longitude' => $context['longitude'] ?? null,
+            'status' => $status,
+            'late_minutes' => $lateMinutes,
+            'scheduled_checkin' => $shiftStart,
+            'scheduled_checkout' => $shiftEnd,
+        ]);
+
+        $message = 'Check In berhasil';
+
+        return $this->ok($message, [
+            'type' => 'checkin',
+            'status' => $status,
+            'late_minutes' => $lateMinutes,
+            'attendance_id' => $attendance->id,
+            ...$this->deviceWarning($context),
+        ]);
+    }
+
+    /**
+     * Catat check-out tanpa check-in terlebih dahulu (digunakan bila lebih dari 2 jam
+     * setelah scheduled_checkin).
+     *
+     * @return array<string, mixed>
+     */
+    private function checkOutWithoutCheckIn(
+        User $user,
+        array $context,
+        Carbon $now,
+        Carbon $shiftStart,
+        Carbon $shiftEnd,
+        string $shiftDate
+    ): array {
+        $attendance = Attendance::create([
+            'user_id' => $user->id,
+            ...$this->deviceColumnData($context),
+            'tanggal' => $shiftDate,
+            'jam_keluar' => $now,
+            'latitude' => $context['latitude'] ?? null,
+            'longitude' => $context['longitude'] ?? null,
+            'status' => 'hadir',
+            'late_minutes' => 0,
+            'scheduled_checkin' => $shiftStart,
+            'scheduled_checkout' => $shiftEnd,
+        ]);
+
+        return $this->ok('Check Out berhasil (terlambat lebih dari 2 jam dari scheduled check-in)', [
+            'type' => 'checkout',
+            'attendance_id' => $attendance->id,
+            ...$this->deviceWarning($context),
+        ]);
     }
 
     /**
@@ -189,7 +314,7 @@ class AttendancePunchService
      */
     private function checkOut(User $user, Attendance $attendance, Carbon $now, Carbon $shiftEnd, array $context): array
     {
-        $checkoutTime = $shiftEnd->copy()->subMinutes(ScheduleService::CHECKOUT_GRACE_MINUTES);
+        $checkoutTime = $shiftEnd->copy()->subMinutes(ScheduleService::CHECKOUT_GRACE_MINUTES / 2);
 
         /*
         |----------------------------------------------------------------------
@@ -205,19 +330,25 @@ class AttendancePunchService
             $user,
             Carbon::parse($attendance->tanggal)->format('Y-m-d')
         );
-        $openedByPermission = $permissionTime !== null && $permissionTime->lt($checkoutTime);
+        $openedByPermission = $permissionTime !== null;
 
+        // Jika user punya izin pulang lebih early yang approved,
+        // gunakan jam izin tersebut sebagai batas checkout (tanpa perlu dibandingkan dengan checkoutTime default)
         if ($openedByPermission) {
             $checkoutTime = $permissionTime;
+        } else {
+            // Jika tidak adaizin, gunakan setengah dari grace period standar
+            // agar check-out lebih mudah dibuka walaupun sudah lewat jam shift
+            $checkoutTime = $shiftEnd->copy()->subMinutes(ScheduleService::CHECKOUT_GRACE_MINUTES / 2);
         }
 
         if ($now->lt($checkoutTime)) {
-            // Perilaku lama: endpoint biasa membalas 200 dengan success=false.
+            // Menampilkan pesan berapa menit lagi hingga checkout dibuka
+            $minutesUntil = round($checkoutTime->diffInMinutes($now));
             $message = $openedByPermission
                 ? 'Belum waktu checkout (absen pulang dibuka jam '
                     . $checkoutTime->format('H:i') . ' sesuai izin pulang lebih awal)'
-                : 'Belum waktu checkout (baru bisa '
-                    . ScheduleService::CHECKOUT_GRACE_MINUTES . ' menit sebelum jam pulang)';
+                : 'Belum waktu checkout (baru bisa ' . $minutesUntil . ' menit sebelum jam pulang)';
 
             return $this->fail($message, 200, ['http_status' => 200]);
         }

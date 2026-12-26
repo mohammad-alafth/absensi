@@ -134,23 +134,9 @@
                         </a>
                     @endif
 
-                    @if(!$alreadyCheckin)
-                        <button type="button" onclick="notCheckinAlert()" class="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 text-xs font-bold text-slate-500">
-                            <span class="material-symbols-outlined text-[20px]">block</span> Belum Absen Masuk
-                        </button>
-                    @elseif($alreadyCheckout)
-                        <button type="button" class="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700">
-                            <span class="material-symbols-outlined text-[20px]">task_alt</span> Sudah Absen Pulang
-                        </button>
-                    @elseif(!$canCheckout)
-                        <button type="button" onclick="checkoutNotAllowedAlert()" class="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 text-xs font-bold text-slate-500">
-                            <span class="material-symbols-outlined text-[20px]">schedule</span> Belum Jam Pulang
-                        </button>
-                    @else
-                        <a href="{{ route('face.scan') }}" class="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-[#c4c5d7] bg-white px-3 text-xs font-bold text-[#0037b0] transition hover:bg-[#eff4ff]">
-                            <span class="material-symbols-outlined text-[20px]">logout</span> Absen Pulang
-                        </a>
-                    @endif
+                    <a href="{{ route('face.scan') }}" class="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-[#c4c5d7] bg-white px-3 text-xs font-bold text-[#0037b0] transition hover:bg-[#eff4ff]">
+    <span class="material-symbols-outlined text-[20px]">logout</span> Absen Pulang
+</a>
                 </div>
             </section>
 
